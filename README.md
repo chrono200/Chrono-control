@@ -41,3 +41,26 @@ Credentials belong in Android Keystore-backed storage. No credential scraping, p
 
 ## Compatibility promise
 Universal is an expansion goal, not a guarantee that every proprietary or historical device can be controlled by an ordinary phone. Devices without a receiver, supported interface, compatible codes or user authorization remain unsupported.
+
+
+## Bluetooth speaker test path
+The Android app now opens the system Bluetooth pairing screen, queries the public A2DP profile for connected audio sinks and streaming state, sends standard media-button events to Android's active media session, and adjusts the phone's music-stream volume. Android routes the phone's audio to the connected A2DP speaker. Android documents A2DP as the Bluetooth audio-streaming profile and exposes connection/playing-state queries; media key dispatch is a separate Android audio-session mechanism.
+
+**Important:** these are controls for audio playing on the phone and sent to the speaker. They do not control the speaker's own USB/SD-card MP3 player, FM radio or standalone playback mode. Those modes need the exact speaker model and a vendor-specific documented command protocol. A speaker being connected over Bluetooth does not imply it accepts remote commands for its internal player.
+
+### Manual hardware test
+1. Install the debug APK after a successful build.
+2. Turn on the speaker and choose its Bluetooth input mode.
+3. Pair/connect it from the app's Bluetooth settings shortcut.
+4. Return to OMNIREMOTE and refresh the A2DP status. Confirm the speaker name appears as connected.
+5. Start an audio track on the phone using any local music player (not YouTube).
+6. Confirm sound comes from the speaker; try volume up/down, play/pause, next and previous.
+7. Confirm the A2DP status changes to playing while audio is streaming.
+
+If the speaker is currently in its built-in MP3/USB/TF mode rather than Bluetooth input mode, switch it to Bluetooth mode for this A2DP test. To control its built-in MP3 mode instead, obtain the exact brand/model printed on the speaker and investigate its supported remote protocol.
+
+## References
+- Android A2DP profile API: https://developer.android.com/reference/android/bluetooth/BluetoothA2dp
+- Android media-key dispatch API: https://developer.android.com/reference/android/media/AudioManager#dispatchMediaKeyEvent(android.view.KeyEvent)
+- Open-source IR database (MIT): https://github.com/flipperdevices/IRDB
+- Community IR protocol database: https://github.com/probonopd/irdb
