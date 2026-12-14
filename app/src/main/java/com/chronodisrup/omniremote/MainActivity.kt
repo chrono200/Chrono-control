@@ -61,7 +61,17 @@ class MainActivity : Activity() {
         }
         action("STOP LOCAL TRACK") { runCatching { localPlayer?.stop(); localPlayer?.release(); localPlayer=null }; render() }
         val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        fun mediaButton(t:String,key:Int){val b=Button(this).apply{text=t;setTextColor(bg);setBackgroundColor(mint);setOnClickListener{val r=speaker.mediaKey(key);card(if(r.isSuccess)"MEDIA KEY SENT" else "MEDIA KEY FAILED",r.exceptionOrNull()?.message ?: "Sent to Android's active media player. Start a phone media player and ensure speaker is connected.")}};controls.addView(b,LinearLayout.LayoutParams(0,-2,1f))}
+        fun mediaButton(t:String,key:Int){val b=Button(this).apply{text=t;setTextColor(bg);setBackgroundColor(mint);setOnClickListener{
+            val player=localPlayer
+            if(player!=null){
+                if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||key==KeyEvent.KEYCODE_MEDIA_PLAY||key==KeyEvent.KEYCODE_MEDIA_PAUSE){
+                    runCatching{if(player.isPlaying)player.pause() else player.start()}.onFailure{card("PLAYER ERROR",it.message ?: "Playback failed.")};render()
+                } else card("SINGLE TRACK LOADED","Previous/next require a playlist. Choose another local audio file to change tracks.")
+            } else {
+                val r=speaker.mediaKey(key)
+                card(if(r.isSuccess)"MEDIA KEY SENT" else "MEDIA KEY FAILED",r.exceptionOrNull()?.message ?: "Sent to Android active media session.")
+            }
+        }};controls.addView(b,LinearLayout.LayoutParams(0,-2,1f))}
         mediaButton("PREV",KeyEvent.KEYCODE_MEDIA_PREVIOUS);mediaButton("PLAY / PAUSE",KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);mediaButton("NEXT",KeyEvent.KEYCODE_MEDIA_NEXT);content.addView(controls)
         val volume=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         val down=Button(this).apply{text="VOL −";setOnClickListener{speaker.volume(false);render()}}
