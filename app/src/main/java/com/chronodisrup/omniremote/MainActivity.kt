@@ -13,11 +13,15 @@ import android.view.View
 import android.view.KeyEvent
 import android.widget.*
 import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.AudioAttributes
+import android.net.Uri
 
 class MainActivity : Activity() {
     private val bg=Color.rgb(7,14,25); private val panel=Color.rgb(15,27,43); private val mint=Color.rgb(73,229,194)
     private lateinit var content:LinearLayout; private lateinit var discovery:DeviceDiscovery
     private lateinit var ir:InfraredController; private lateinit var speaker:BluetoothSpeakerController
+    private var localPlayer:MediaPlayer?=null; private var selectedTrack="No local track selected"
     private val seen=linkedMapOf<String,DiscoveredDevice>(); private var selectedFamily=DeviceCatalog.families.first()
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState); discovery=DeviceDiscovery(this); ir=InfraredController(this); speaker=BluetoothSpeakerController(this)
@@ -40,10 +44,22 @@ class MainActivity : Activity() {
     private fun render(){
         content.removeAllViews();section("HARDWARE STATUS","Detected from this phone.")
         val irStatus=ir.status();card("INFRARED",if(irStatus.available)"Emitter detected · ${irStatus.frequencies.size} carrier ranges" else "No built-in IR emitter detected.")
-        section("BLUETOOTH SPEAKER","Pair the speaker in Android Bluetooth settings. This adapter checks A2DP and sends media keys to the phone's active media session.")
+        section("BLUETOOTH SPEAKER","Pair the speaker in Android Bluetooth settings. Play a local audio file here; no YouTube or streaming app is required.")
         val link=speaker.status()
         card("A2DP CONNECTION",when{!link.available->"Bluetooth off/unavailable or profile permission not granted.";link.connectedNames.isEmpty()->"No connected Bluetooth audio device. Pair and connect the speaker.";else->"Connected: ${link.connectedNames.joinToString()} · ${if(link.playing)"A2DP playing" else "idle"}"})
         action("PAIR / CONNECT SPEAKER"){startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))}
+        card("LOCAL AUDIO PLAYER", selectedTrack + " · " + if(localPlayer?.isPlaying==true) "playing" else "stopped/paused")
+        action("CHOOSE LOCAL MP3 / AUDIO FILE") {
+            val pick=Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type="audio/*"; addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            startActivityForResult(pick,71)
+        }
+        action(if(localPlayer?.isPlaying==true) "PAUSE LOCAL TRACK" else "PLAY / RESUME LOCAL TRACK") {
+            val player=localPlayer
+            if(player==null) card("NO TRACK","Choose an MP3 or other audio file first.")
+            else runCatching { if(player.isPlaying) player.pause() else player.start() }.onFailure { card("PLAYER ERROR",it.message ?: "Playback failed.") }
+            render()
+        }
+        action("STOP LOCAL TRACK") { runCatching { localPlayer?.stop(); localPlayer?.release(); localPlayer=null }; render() }
         val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         fun mediaButton(t:String,key:Int){val b=Button(this).apply{text=t;setTextColor(bg);setBackgroundColor(mint);setOnClickListener{val r=speaker.mediaKey(key);card(if(r.isSuccess)"MEDIA KEY SENT" else "MEDIA KEY FAILED",r.exceptionOrNull()?.message ?: "Sent to Android's active media player. Start a phone media player and ensure speaker is connected.")}};controls.addView(b,LinearLayout.LayoutParams(0,-2,1f))}
         mediaButton("PREV",KeyEvent.KEYCODE_MEDIA_PREVIOUS);mediaButton("PLAY / PAUSE",KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);mediaButton("NEXT",KeyEvent.KEYCODE_MEDIA_NEXT);content.addView(controls)
@@ -65,6 +81,25 @@ class MainActivity : Activity() {
         action("SCAN LOCAL NETWORK"){discovery.discoverNetwork({d->runOnUiThread{seen[d.transport+d.detail]=d;renderDiscovered()}},{msg->runOnUiThread{card("DISCOVERY",msg)}});card("SCAN STARTED","Waiting for service advertisements.")}
         renderDiscovered()
     }
+    @Deprecated("Legacy activity result used for system document picker")
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==71 && resultCode==Activity.RESULT_OK) {
+            val uri:Uri=data?.data ?: return
+            runCatching {
+                localPlayer?.release()
+                localPlayer=MediaPlayer().apply {
+                    setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    setDataSource(this@MainActivity,uri)
+                    setOnPreparedListener { it.start(); runOnUiThread { render() } }
+                    setOnCompletionListener { runOnUiThread { render() } }
+                    prepareAsync()
+                }
+                selectedTrack=uri.lastPathSegment ?: "Selected audio file"
+                card("LOADING TRACK","Preparing local audio. Ensure the speaker is connected in Bluetooth mode.")
+            }.onFailure { card("FILE ERROR",it.message ?: "Could not open this audio file.") }
+        }
+    }
     private fun renderDiscovered(){section("DISCOVERED DEVICES","Actual devices returned by discovery.");if(seen.isEmpty())card("NONE YET","Start a scan.")else seen.values.forEach{card(it.name,it.detail+" · "+it.transport)}}
-    override fun onDestroy(){discovery.stop();speaker.close();super.onDestroy()}
+    override fun onDestroy(){discovery.stop();speaker.close();localPlayer?.release();localPlayer=null;super.onDestroy()}
 }
