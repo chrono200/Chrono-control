@@ -87,6 +87,7 @@ class MainActivity : Activity() {
         val note=label(selectedFamily.note,11,Color.LTGRAY);content.addView(note)
         spinner.onItemSelectedListener=object:AdapterView.OnItemSelectedListener{override fun onNothingSelected(p:AdapterView<*>?){};override fun onItemSelected(p:AdapterView<*>?,v:View?,pos:Int,id:Long){selectedFamily=DeviceCatalog.families[pos];note.text=selectedFamily.note}}
         action("TRANSMIT IR COMMAND"){val a=address.text.toString().trim().removePrefix("0x").toLongOrNull(16);val c=command.text.toString().trim().removePrefix("0x").toLongOrNull(16);if(a==null||c==null){card("INVALID HEX","Enter valid hex values.");return@action};val encoded=runCatching{IrProtocolEngine.encode(selectedFamily.protocol,a,c)};if(encoded.isFailure){card("CODE ERROR",encoded.exceptionOrNull()?.message ?: "Invalid code");return@action};val frame=encoded.getOrThrow();val result=ir.transmit(frame.carrierHz,frame.timingsMicros);card(if(result.isSuccess)"IR SENT" else "IR FAILED",result.exceptionOrNull()?.message ?: "Transmitted; target response is not confirmed.")}
+        card("IRDB ATTRIBUTION","Contains/accesses irdb by Simon Peter and contributors, used under permission. Licensing and contribution information: github.com/probonopd/irdb")
         section("INFRARED DATABASES","Search live remote profiles by manufacturer, category or model.")
         val dbQuery=field("Search e.g. Samsung TV, LG, Sony, fan, projector","")
         content.addView(dbQuery)
