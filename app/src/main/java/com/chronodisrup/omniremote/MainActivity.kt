@@ -34,7 +34,7 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_SCAN),41)
         else speaker.connectProfileProxy{runOnUiThread{if(!isFinishing)render()}}
     }
-    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==41 && grantResults.isNotEmpty() && grantResults[0]==PackageManager.PERMISSION_GRANTED)speaker.connectProfileProxy{runOnUiThread{render()}}}
+    override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if((requestCode==41 || requestCode==42) && grantResults.any{it==PackageManager.PERMISSION_GRANTED})speaker.connectProfileProxy{runOnUiThread{render()}}}
     override fun onResume(){super.onResume();if(::speaker.isInitialized && (Build.VERSION.SDK_INT<31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED))speaker.connectProfileProxy{runOnUiThread{if(!isFinishing)render()}}}
     private fun label(t:String,s:Int,c:Int,b:Boolean=false)=TextView(this).apply{text=t;textSize=s.toFloat();setTextColor(c);if(b)typeface=Typeface.DEFAULT_BOLD;setPadding(0,5,0,5)}
     private fun section(t:String,d:String){content.addView(label(t,17,Color.WHITE,true));content.addView(label(d,12,Color.LTGRAY))}
