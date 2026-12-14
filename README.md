@@ -1,35 +1,43 @@
 # PROJECT OMNIREMOTE — Chrono Control
 
-A local-first Android universal-control platform. The smartphone is the controller; integrations expose only capabilities that are genuinely available.
+A local-first Android controller framework. Discovery finds reachable devices; protocol-specific adapters expose only capabilities that genuinely exist.
 
-## Current foundation (0.1.0)
-- Native Android application shell with custom OMNIREMOTE branding and launcher icon.
-- Built-in IR emitter detection through Android Consumer IR APIs, including supported carrier ranges and a validated raw-timing transmission interface.
-- Local DNS-SD/mDNS discovery for Cast, AirPlay, HomeKit, HTTP and Roku service advertisements.
+## Implemented
+- Native Android application shell and custom launcher icon.
+- Android Consumer IR hardware detection, carrier checks and bounded transmission.
+- Encoders for NEC, Samsung 32-bit, Sony SIRC 12/15/20-bit, Philips RC-5 and RC-6 mode 0.
+- IR family/protocol selector with hexadecimal address and command entry.
+- Local DNS-SD discovery for Cast, AirPlay, HomeKit, HTTP and Roku advertisements.
 - Inventory of already-paired Bluetooth devices.
-- No simulated devices, fake connection states, or bundled credentials.
+- Honest hardware/protocol compatibility reporting.
 
-## Infrared reality
-Infrared is a physical signalling method, not a universal command language. The phone needs an actual IR emitter and the appliance must accept IR. Correct protocol, carrier and model-specific command codes are also required. The app does not guess codes or claim every appliance is controllable. Verified manufacturer/model profiles are a planned next step.
+## Device codes are not the same as protocols
+NEC, Samsung, Sony SIRC, RC-5 and RC-6 describe how signals are encoded. Actual address/customer codes and command values vary by manufacturer, product family and model. Air conditioners commonly use long stateful frames, not the short command format currently implemented.
 
-Phones without an IR emitter cannot transmit IR through software alone. NFC is not a general-purpose remote-control transmitter. Wi-Fi/Bluetooth control likewise requires an exposed protocol or authorized interface on the target device.
+This release includes protocol encoders and a manual selector, **not a complete verified manufacturer/model database**. A global code library requires sourcing and validating each code set and checking redistribution licenses. Future profile packs must carry manufacturer, model range, protocol, address, command map, source, license and verification status. Do not present guessed codes as verified.
+
+## Hardware constraints
+- Android Consumer IR requires a real IR emitter and supports carrier ranges reported by the phone.
+- The target needs an IR receiver and matching code set.
+- Android Consumer IR only transmits patterns shorter than two seconds.
+- Phones without an IR emitter need compatible external IR hardware, such as a supported network IR blaster. Software cannot create an emitter.
 
 ## Build
-Requirements: Android Studio or Gradle with JDK 17 and Android SDK Platform 35.
+JDK 17, Android SDK Platform 35 and Gradle:
 ```bash
 gradle assembleDebug
 ```
 APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Roadmap
-1. Foundation: real hardware inventory, runtime permissions, network discovery and IR capability detection.
-2. Control adapters: verified IR code profiles, vendor/local APIs, TV and media controls.
-3. Bluetooth: active BLE/classic discovery, explicit pairing and scoped permissions.
-4. Automation: local routines, scenes, schedules and audit history.
-5. Assistant/integrations: natural-language intent parsing with confirmation gates; authorized computer, camera, vehicle and service APIs.
+## Next integrations
+1. Verified manufacturer/model profile packs and stateful AC encoders.
+2. Supported external IR blasters with explicit pairing.
+3. Vendor/local network APIs for TVs, speakers, streaming devices and smart-home hubs.
+4. BLE GATT service profiles and explicit Bluetooth pairing/control.
+5. Authorized computer, camera and vehicle APIs.
+6. Local scenes, schedules and automation with confirmation gates.
 
-## Architecture direction
-Discovery providers feed a normalized device registry. Each device exposes explicit capabilities; adapters translate approved actions into protocol-specific messages. A command is only marked successful after a real transport response or verifiable state change. Credentials belong in Android Keystore-backed storage, never source code.
+Credentials belong in Android Keystore-backed storage. No credential scraping, pairing bypass or unauthorized control. Transmission success is not proof of target state.
 
 ## Compatibility promise
-“Universal” is the expansion goal, not a technically honest guarantee that every historical device can be controlled. A device with no receiver, usable protocol, documented API, matching IR codes, or user-granted authorization cannot be controlled by an ordinary phone. We will maximize coverage through modular adapters and verified profiles without pretending otherwise.
+Universal is an expansion goal, not a guarantee that every proprietary or historical device can be controlled by an ordinary phone. Devices without a receiver, supported interface, compatible codes or user authorization remain unsupported.
